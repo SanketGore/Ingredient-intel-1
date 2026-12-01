@@ -1,6 +1,6 @@
 {
  "_meta": {
-  "generatedAt": "2026-11-01T10:28:02.564Z",
+  "generatedAt": "2026-12-01T21:05:00.459Z",
   "generator": "scripts/build-official-data.mjs",
   "counts": {
    "total": 724,
@@ -5471,10 +5471,11 @@
   {
    "id": "off-e261",
    "isVariant": false,
-   "displayName": "Potassium acetate",
+   "displayName": "Potassium acetates",
    "eNumber": "E261",
    "aliases": [
     "e261",
+    "potassium acetates",
     "potassium acetate",
     "e 261",
     "ins 261",
@@ -14281,7 +14282,7 @@
    "sourceLinks": [
     {
      "body": "EFSA",
-     "url": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
+     "url": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
     },
     {
      "body": "Open Food Facts",
@@ -14318,7 +14319,7 @@
    "sourceLinks": [
     {
      "body": "EFSA",
-     "url": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
+     "url": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
     },
     {
      "body": "Open Food Facts",
@@ -14355,7 +14356,7 @@
    "sourceLinks": [
     {
      "body": "EFSA",
-     "url": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
+     "url": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
     },
     {
      "body": "Open Food Facts",
@@ -14392,7 +14393,7 @@
    "sourceLinks": [
     {
      "body": "EFSA",
-     "url": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
+     "url": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
     },
     {
      "body": "Open Food Facts",
@@ -14428,7 +14429,7 @@
    "sourceLinks": [
     {
      "body": "EFSA",
-     "url": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
+     "url": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788"
     },
     {
      "body": "Open Food Facts",
@@ -14790,6 +14791,7 @@
     "sal volatile",
     "salt of hartshorn",
     "ammonium bicarbonate",
+    "ammonium acid carbonate",
     "अमोनियम बाईकार्बोनेट"
    ],
    "classes": [],
@@ -22002,6 +22004,7 @@
    "aliases": [
     "e1400",
     "dextrin",
+    "dextrine",
     "e 1400",
     "ins 1400",
     "ins1400"
