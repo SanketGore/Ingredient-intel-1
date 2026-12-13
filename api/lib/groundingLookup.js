@@ -36,11 +36,20 @@ function normalize(str) {
 // Pull out E-number / INS-number style tokens, e.g. "E211", "E 211", "INS 211", "211(i)"
 function extractCodeNumbers(str) {
   if (!str) return [];
+  const text = String(str);
   const codes = [];
-  const eMatches = String(str).matchAll(/\be\s?-?\s?(\d{3}[a-z]?)\b/gi);
-  for (const m of eMatches) codes.push(m[1].toLowerCase());
-  const insMatches = String(str).matchAll(/\bins\s?(\d{3}[a-z]?)\b/gi);
-  for (const m of insMatches) codes.push(m[1].toLowerCase());
+  const add = (c) => codes.push(c.toLowerCase());
+  // "E211", "E 211", "E-150d", "INS 211", "INS211"
+  for (const m of text.matchAll(/\b(?:e|ins)\s?-?\s?(\d{3,4}[a-z]?)\b/gi)) add(m[1]);
+  // Bare INS numbers as printed on Indian labels: "Thickeners (508 & 412)",
+  // "Colour (150d)", "Raising Agents [503(ii), 500(ii)]", "Flavour Enhancer (635)".
+  // Only inside (...) or [...] groups, and only plausible additive codes (100-1599).
+  for (const g of text.matchAll(/[\(\[]([^\(\)\[\]]*(?:\([ivx]+\)[^\(\)\[\]]*)*)[\)\]]/gi)) {
+    for (const m of g[1].matchAll(/(?:^|[\s,&\/]|and\s)(\d{3,4})([a-z]?)(?:\s?\([ivx]+\))?(?!\s?(?:%|mg|mcg|kg|g|ml|l|kcal|kj|iu)\b)(?=$|[\s,&\/;.])/gi)) {
+      const n = parseInt(m[1], 10);
+      if (n >= 100 && n <= 1599) add(m[1] + m[2]);
+    }
+  }
   return [...new Set(codes)];
 }
 
@@ -156,7 +165,7 @@ function matchOne(ingredientText) {
 function splitCandidates(rawText) {
   if (!rawText) return [];
   return rawText
-    .split(/[,;]|(?<=\))\s+(?=[A-Z])/) // split on commas/semicolons, and after a closing paren
+    .split(/[,;](?![^\(\[]*[\)\]])|(?<=[\)\]])\s+(?=[A-Z])/) // split on commas/semicolons outside brackets, and after a closing bracket
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -166,11 +175,15 @@ function buildGroundingContext(rawText) {
   const matches = [];
   const seen = new Set();
 
+  const index = getIndex();
+  const push = (rec) => { if (rec && !seen.has(rec.id)) { seen.add(rec.id); matches.push(rec); } };
   for (const candidate of candidates) {
-    const rec = matchOne(candidate);
-    if (rec && !seen.has(rec.id)) {
-      seen.add(rec.id);
-      matches.push(rec);
+    // A single candidate can carry several codes, e.g. "Thickeners (508 & 412)".
+    const codes = extractCodeNumbers(candidate);
+    if (codes.length > 1) {
+      for (const code of codes) push(index.find((r) => r._codeSet.has(code)));
+    } else {
+      push(matchOne(candidate));
     }
   }
 
