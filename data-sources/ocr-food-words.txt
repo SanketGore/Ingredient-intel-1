@@ -1,0 +1,51 @@
+# Words that commonly appear on Indian food and cosmetic labels.
+# The OCR typo fixer (src/ocrCorrect.js) only corrects a misread word INTO one of
+# these words or an additive name from api/data. One word per line; add freely.
+# After editing, run: node scripts/build-ocr-vocab.mjs
+
+# label structure
+ingredients ingredient contains contain added permitted natural nature identical artificial
+synthetic flavour flavours flavouring flavourings flavor flavors flavoring substances
+substance colour colours color colors class compound compounds extract extracts concentrate
+powder powdered paste pulp juice solids solid syrup mixed mix blend dried dehydrated roasted
+refined unrefined edible vegetable oil oils fat fats hydrogenated interesterified fractionated
+salt salts iodised iodized black rock sea sugar sugars invert liquid glucose dextrose fructose
+maltodextrin lactose sucrose jaggery honey water treated carbonated mineral milk milks skimmed
+toned whole cream butter ghee cheese curd yoghurt yogurt whey casein caseinate protein
+proteins isolate hydrolysed hydrolyzed textured soya soy soybean wheat flour maida atta semolina
+rava suji gluten rice corn maize meal grits starch starches modified tapioca potato potatoes
+oats oat barley ragi jowar bajra millet millets gram besan chickpea lentil lentils pulses
+peanut peanuts groundnut cashew almond almonds pistachio walnut hazelnut nuts coconut
+desiccated copra sesame mustard sunflower safflower rapeseed canola palm palmolein olein
+rice bran cottonseed olive cocoa chocolate coffee tea caffeine vanilla vanillin cardamom
+cinnamon clove cloves pepper chilli chili chillies paprika turmeric coriander cumin fennel
+fenugreek ginger garlic onion asafoetida hing ajwain carom nutmeg mace saffron mint parsley
+oregano basil thyme rosemary curry leaves leaf herb herbs spices spice condiments condiment
+seasoning tamarind mango tomato lemon lime orange apple banana pineapple strawberry raisins
+dates fruit fruits vegetables vegetable seeds seed kernel kernels flakes cereal cereals
+products product
+# functional classes
+acidity regulator regulators acid acids preservative preservatives antioxidant antioxidants
+emulsifier emulsifiers stabiliser stabilisers stabilizer stabilizers thickener thickeners
+thickening agent agents raising leavening humectant humectants enhancer enhancers sweetener
+sweeteners anticaking anti caking glazing improver conditioner dough firming sequestrant
+bulking carrier yeast vinegar enzyme enzymes culture cultures vitamin vitamins minerals
+iron calcium zinc folic iodine sodium potassium magnesium chloride chlorides carbonate
+carbonates bicarbonate phosphate phosphates citrate citrates lactate benzoate sorbate
+sulphite sulphites sulfite sulfites metabisulphite nitrite nitrate glutamate inosinate
+guanylate ribonucleotides lecithin lecithins pectin gelatin gelatine agar carrageenan
+xanthan guar gum gums arabic acacia cellulose glycerol glycerin glycerine sorbitol mannitol
+xylitol maltitol aspartame acesulfame sucralose saccharin stevia steviol glycosides caramel
+annatto curcumin carotene beta riboflavin tartrazine sunset yellow carmoisine ponceau
+erythrosine brilliant blue indigo green allura red titanium dioxide citric ascorbic
+tartaric malic lactic acetic phosphoric fumaric propionic sorbic benzoic monosodium disodium
+tripolyphosphate pyrophosphate ammonium mono diglycerides fatty esters polysorbate
+# cosmetics
+aqua parfum fragrance alcohol cetyl stearyl cetearyl stearic glyceryl stearate laureth lauryl
+sulfate sulphate cocamidopropyl betaine cocoate niacinamide panthenol tocopherol tocopheryl
+acetate retinol retinyl palmitate hyaluronic hyaluronate allantoin dimethicone cyclopentasiloxane
+silica mica paraben parabens methylparaben ethylparaben propylparaben butylparaben
+phenoxyethanol benzyl salicylate salicylic triclosan triethanolamine edta disodium tetrasodium
+propylene butylene glycol carbomer hydroxide zinc oxide octinoxate avobenzone oxybenzone
+kojic arbutin aloe barbadensis shea butyrospermum parkii jojoba simmondsia argan castor
+ricinus neem azadirachta sandalwood charcoal clay kaolin bentonite menthol camphor
