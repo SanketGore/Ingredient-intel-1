@@ -88,7 +88,18 @@ function urlsInText(...texts) {
   return out;
 }
 
-function validate(facts, searchUrls) {
+const squash = (t) => String(t || "").toLowerCase().replace(/【[^】]*】/g, " ").replace(/[^a-z0-9%.]+/g, " ").replace(/\s+/g, " ").trim();
+
+// A fact counts only if its "quote" really appears in what the search returned, and every
+// number in the fact (2%, 2027, 621…) also appears in that quote.
+function evidenceOk(fact, quote, searchText) {
+  const q = squash(quote);
+  if (q.length < 25 || !searchText.includes(q)) return false;
+  const nums = String(fact).match(/\d+(?:\.\d+)?/g) || [];
+  return nums.every((n) => q.includes(n));
+}
+
+function validate(facts, searchUrls, searchText = null) {
   const seen = new Set();
   const out = [];
   for (const f of Array.isArray(facts) ? facts : []) {
@@ -99,6 +110,7 @@ function validate(facts, searchUrls) {
     if (!hostOk(url)) continue;
     // Only links the search really returned, so the model can't invent one.
     if (searchUrls.size && !searchUrls.has(normUrl(url))) continue;
+    if (searchText !== null && !evidenceOk(text, f?.quote, searchText)) continue;
     const key = text.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -151,7 +163,8 @@ async function askModel(apiKey, date, model) {
               `Today is ${date}. Find 6 food-awareness facts about food labels, additives (E/INS numbers), ` +
               "food-safety rules, or nutrition news from the past 12 months, preferring India. Each fact must be " +
               "one catchy line of at most 70 characters, plain English, no hype. " +
-              'Return: {"facts":[{"text":"...","source":"short publisher name, e.g. FSSAI","url":"exact URL of the page that states it"}]}',
+              "Only state what a page literally says; do not add numbers, dates or claims that are not in the quote. " +
+              'Return: {"facts":[{"text":"...","source":"short publisher name, e.g. FSSAI","url":"exact URL of the page that states it","quote":"the exact sentence from that page, copied word for word"}]}',
           },
         ],
       }),
@@ -165,7 +178,9 @@ async function askModel(apiKey, date, model) {
     const beforeAnswer = (t) => { t = String(t || ""); const i = t.search(/\{\s*"facts"/); return i === -1 ? t : t.slice(0, i); };
     let seen = collectSearchUrls(message.executed_tools);
     if (!seen.size) seen = urlsInText(beforeAnswer(message.content), beforeAnswer(message.reasoning));
-    return validate(parsed?.facts, seen);
+    // Text the search actually returned, to check each fact's quote against.
+    const searchText = squash([beforeAnswer(message.content), beforeAnswer(message.reasoning), JSON.stringify(message.executed_tools || "")].join(" "));
+    return validate(parsed?.facts, seen, searchText);
   } finally {
     clearTimeout(timer);
   }
@@ -182,7 +197,11 @@ module.exports = async function handler(req, res) {
   let live = false;
   let reason = "";
   const apiKey = process.env.GROQ_API_KEY;
-  if (apiKey && process.env.FACTS_LIVE !== "off") {
+  // Live AI facts are OFF unless FACTS_LIVE=on is set in Vercel: in testing, the model
+  // paraphrased regulations wrongly even with real sources, so the checked list is the default.
+  const liveOn = process.env.FACTS_LIVE === "on";
+  if (!liveOn) reason = "live facts are switched off (set FACTS_LIVE=on to enable)";
+  if (apiKey && liveOn) {
     try {
       facts = await fetchFreshFacts(apiKey, date);
       live = facts.length >= 3;
@@ -193,7 +212,7 @@ module.exports = async function handler(req, res) {
       console.warn("Facts fetch failed, using checked list:", reason);
     }
   }
-  if (!apiKey) reason = "GROQ_API_KEY is not set";
+  if (!apiKey && liveOn) reason = "GROQ_API_KEY is not set";
   if (!live) facts = FALLBACK;
   else if (facts.length < 6) {
     // Top up with checked facts so the ticker always has six.
@@ -203,7 +222,7 @@ module.exports = async function handler(req, res) {
   // A good answer is cached until midnight IST; a fallback only briefly, so it retries soon.
   res.setHeader("Cache-Control", `public, s-maxage=${live ? ttl : 900}, stale-while-revalidate=600`);
   // reason: why the checked list was served instead of fresh facts (no secrets in it).
-  return res.status(200).json({ date, live, ...(live ? {} : { reason }), facts: facts.slice(0, 6) });
+  return res.status(200).json({ date, live, ...(live ? {} : { reason }), facts: facts.slice(0, 6).map(({ text, source, url }) => ({ text, source, url })) });
 };
 
-module.exports._test = { validate, collectSearchUrls, hostOk, secondsToIstMidnight, parseJson, FALLBACK };
+module.exports._test = { evidenceOk, squash, validate, collectSearchUrls, hostOk, secondsToIstMidnight, parseJson, FALLBACK };
