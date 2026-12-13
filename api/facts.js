@@ -1,7 +1,7 @@
 // api/facts.js
 //
-// "Today's food facts" for the ticker. Once a day, asks Groq's Compound system (which
-// can search the web) for short, sourced food-label / food-safety facts. A fact is only
+// "Today's food facts" for the ticker. Once a day, asks a Groq model with its built-in
+// browser_search tool for short, sourced food-label / food-safety facts. A fact is only
 // kept if its link is a page the search actually returned AND sits on a trusted site
 // (regulators or established news outlets). If anything goes wrong, or too few facts
 // pass, the six hand-checked facts below are served instead, so the ticker is never empty.
@@ -29,8 +29,9 @@ const TRUSTED = [
   "foodnavigator.com", "foodnavigator-asia.com", "fooddive.com", "food-safety.com", "cspinet.org",
 ];
 
-// Web-search models, tried in order; a model this key can't use is skipped.
-const MODELS = [process.env.GROQ_FACTS_MODEL, "groq/compound-mini", "groq/compound", "compound-beta-mini", "compound-beta"].filter(Boolean);
+// Models with Groq's built-in browser_search tool, tried in order; one this key can't use
+// is skipped. (Groq retired its "compound" web-search systems on 21 Sep 2026.)
+const MODELS = [process.env.GROQ_FACTS_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b"].filter(Boolean);
 
 function istDate(d = new Date()) {
   return new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -67,19 +68,31 @@ function collectSearchUrls(node, out = new Set()) {
   return out;
 }
 
+// The reply can start with search snippets; take the last JSON object that has "facts".
 function parseJson(raw) {
   const clean = String(raw || "").replace(/```json|```/g, "").trim();
   try { return JSON.parse(clean); } catch (_) {}
-  const s = clean.indexOf("{"), e = clean.lastIndexOf("}");
-  if (s !== -1 && e > s) { try { return JSON.parse(clean.slice(s, e + 1)); } catch (_) {} }
+  const end = clean.lastIndexOf("}");
+  let start = clean.lastIndexOf('{"facts"');
+  if (start === -1) start = clean.search(/\{\s*"facts"/);
+  if (start !== -1 && end > start) { try { return JSON.parse(clean.slice(start, end + 1)); } catch (_) {} }
+  const s = clean.indexOf("{");
+  if (s !== -1 && end > s) { try { return JSON.parse(clean.slice(s, end + 1)); } catch (_) {} }
   return null;
+}
+
+// URLs written out in the model's text (search snippets, reasoning).
+function urlsInText(...texts) {
+  const out = new Set();
+  for (const t of texts) for (const m of String(t || "").matchAll(/https:\/\/[^\s"'<>)\]】]+/g)) out.add(normUrl(m[0].replace(/[.,;]+$/, "")));
+  return out;
 }
 
 function validate(facts, searchUrls) {
   const seen = new Set();
   const out = [];
   for (const f of Array.isArray(facts) ? facts : []) {
-    const text = String(f?.text || "").replace(/\s+/g, " ").trim();
+    const text = String(f?.text || "").replace(/【[^】]*】/g, "").replace(/\s+/g, " ").trim();
     const url = String(f?.url || "").trim();
     const source = String(f?.source || "").replace(/\s+/g, " ").trim().slice(0, 24);
     if (text.length < 15 || text.length > 90) continue;
@@ -118,6 +131,10 @@ async function askModel(apiKey, date, model) {
       body: JSON.stringify({
         model,
         temperature: 0.3,
+        tools: [{ type: "browser_search" }],
+        tool_choice: "required",
+        reasoning_effort: "low",
+        max_completion_tokens: 4000,
         messages: [
           {
             role: "system",
@@ -142,7 +159,12 @@ async function askModel(apiKey, date, model) {
     if (!response.ok || data.error) throw new Error(data.error?.message || `Groq status ${response.status}`);
     const message = data.choices?.[0]?.message || {};
     const parsed = parseJson(message.content);
-    return validate(parsed?.facts, collectSearchUrls(message.executed_tools));
+    // Links the search really visited: from the tool record, else written in the reply.
+    // Never count the answer itself: only text before its "facts" JSON.
+    const beforeAnswer = (t) => { t = String(t || ""); const i = t.search(/\{\s*"facts"/); return i === -1 ? t : t.slice(0, i); };
+    let seen = collectSearchUrls(message.executed_tools);
+    if (!seen.size) seen = urlsInText(beforeAnswer(message.content), beforeAnswer(message.reasoning));
+    return validate(parsed?.facts, seen);
   } finally {
     clearTimeout(timer);
   }
