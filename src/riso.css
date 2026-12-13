@@ -33,8 +33,9 @@ body { font-family: var(--body); color: var(--ink); }
 .hero { position: relative; padding-top: 36px; padding-bottom: 56px; }
 .hero-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 28px; }
 .hero-nav { display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto; }
-.hero-title { flex: 1 1 480px; min-width: 0; text-align: center; }
-.hero h1 { margin: 0; font-size: clamp(48px, 9vw, 128px); line-height: .92; text-shadow: 5px 4px 0 var(--pink); }
+.hero-title { flex: 1 1 480px; min-width: 0; text-align: center; container-type: inline-size; }
+/* "INGREDIENT" is about 8.5em wide in Dela Gothic One: size it to the space the title really has. */
+.hero h1 { margin: 0; font-size: clamp(30px, 10.8cqw, 128px); line-height: .92; text-shadow: 5px 4px 0 var(--pink); }
 .tomo { flex: 0 0 auto; animation: bob 3.2s ease-in-out infinite; }
 @media (max-width: 760px) {
   .hero-nav { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; order: 2; }
