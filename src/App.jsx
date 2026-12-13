@@ -24,7 +24,8 @@ const amazonSearchUrl = (productName, region = "in") =>
   `https://www.amazon.${region}/s?k=${encodeURIComponent(productName)}&tag=ingredientintel`;
 
 // ── Local analysis cache: the same label analysed again on this device is free ──
-const CACHE_KEY = "ii.cache.v1";
+// Bump the version whenever the analysis logic or data changes, so old saved results are ignored.
+const CACHE_KEY = "ii.cache.v2";
 const CACHE_MAX = 15;
 const cacheKey = (text) => {
   const t = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
