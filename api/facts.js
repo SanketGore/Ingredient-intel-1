@@ -143,15 +143,19 @@ module.exports = async function handler(req, res) {
   const ttl = secondsToIstMidnight();
   let facts = [];
   let live = false;
+  let reason = "";
   const apiKey = process.env.GROQ_API_KEY;
   if (apiKey && process.env.FACTS_LIVE !== "off") {
     try {
       facts = await fetchFreshFacts(apiKey, date);
       live = facts.length >= 3;
+      if (!live) reason = `only ${facts.length} fact(s) passed the source checks`;
     } catch (err) {
-      console.warn("Facts fetch failed, using checked list:", err.message);
+      reason = String(err.message || err).slice(0, 200);
+      console.warn("Facts fetch failed, using checked list:", reason);
     }
   }
+  if (!apiKey) reason = "GROQ_API_KEY is not set";
   if (!live) facts = FALLBACK;
   else if (facts.length < 6) {
     // Top up with checked facts so the ticker always has six.
@@ -160,7 +164,8 @@ module.exports = async function handler(req, res) {
 
   // A good answer is cached until midnight IST; a fallback only briefly, so it retries soon.
   res.setHeader("Cache-Control", `public, s-maxage=${live ? ttl : 900}, stale-while-revalidate=600`);
-  return res.status(200).json({ date, live, facts: facts.slice(0, 6) });
+  // reason: why the checked list was served instead of fresh facts (no secrets in it).
+  return res.status(200).json({ date, live, ...(live ? {} : { reason }), facts: facts.slice(0, 6) });
 };
 
 module.exports._test = { validate, collectSearchUrls, hostOk, secondsToIstMidnight, parseJson, FALLBACK };
