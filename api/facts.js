@@ -29,7 +29,8 @@ const TRUSTED = [
   "foodnavigator.com", "foodnavigator-asia.com", "fooddive.com", "food-safety.com", "cspinet.org",
 ];
 
-const MODEL = process.env.GROQ_FACTS_MODEL || "groq/compound-mini";
+// Web-search models, tried in order; a model this key can't use is skipped.
+const MODELS = [process.env.GROQ_FACTS_MODEL, "groq/compound-mini", "groq/compound", "compound-beta-mini", "compound-beta"].filter(Boolean);
 
 function istDate(d = new Date()) {
   return new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -94,6 +95,19 @@ function validate(facts, searchUrls) {
 }
 
 async function fetchFreshFacts(apiKey, date) {
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      return await askModel(apiKey, date, model);
+    } catch (err) {
+      lastError = err;
+      if (!/does not exist|do not have access|not found|decommission|model_not_found|not available/i.test(err.message)) throw err;
+    }
+  }
+  throw lastError;
+}
+
+async function askModel(apiKey, date, model) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
   try {
@@ -102,7 +116,7 @@ async function fetchFreshFacts(apiKey, date) {
       signal: controller.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: MODEL,
+        model,
         temperature: 0.3,
         messages: [
           {
