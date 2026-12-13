@@ -122,7 +122,7 @@ function getIndex() {
 // ---- Matching -------------------------------------------------------------
 
 // Returns the best-matching grounding record for a single ingredient string, or null.
-function matchOne(ingredientText) {
+function matchCore(ingredientText) {
   const norm = normalize(ingredientText);
   if (!norm) return null;
 
@@ -156,6 +156,22 @@ function matchOne(ingredientText) {
     }
   }
 
+  return null;
+}
+
+// Wraps matchCore. If the whole string doesn't match, try what's inside its brackets,
+// e.g. "Colour (Paprika Extract)" or "Salt Substitute (Potassium Chloride)".
+function matchOne(ingredientText) {
+  const direct = matchCore(ingredientText);
+  if (direct) return direct;
+  const inner = [...String(ingredientText || "").matchAll(/[\(\[]([^\(\)\[\]]+)[\)\]]/g)]
+    .flatMap((m) => m[1].split(/,|&|\band\b/i))
+    .map((x) => x.trim())
+    .filter((x) => x.length >= 4);
+  for (const part of inner) {
+    const rec = matchCore(part);
+    if (rec) return rec;
+  }
   return null;
 }
 
@@ -209,6 +225,7 @@ function formatGroundingPromptBlock(allMatches) {
   return [
     "VERIFIED OFFICIAL DATA (ground truth — do not contradict this, and do not invent ADI/IARC/regulatory numbers for these specific ingredients beyond what's given here):",
     ...lines,
+    "List each ingredient above as its OWN entry in the ingredients array (do not group them, e.g. not 'Acidity Regulators'), named exactly as given above followed by its code in brackets, e.g. \"Citric Acid (E330)\".",
     "For every ingredient listed above, set officialSource to true in your JSON output and base flag/healthImpact on the data given. For any OTHER ingredient not listed above, set officialSource to false and rely on general knowledge, clearly treating it as AI-assessed rather than regulator-verified.",
   ].join("\n");
 }
@@ -220,10 +237,20 @@ function formatGroundingPromptBlock(allMatches) {
 function attachGroundingToIngredients(ingredients) {
   if (!Array.isArray(ingredients)) return ingredients;
 
-  return ingredients.map((ing) => {
-    const rec = matchOne(ing.name || "");
+  return ingredients.map((orig) => {
+    const rec = matchOne(orig.name || "");
     if (!rec) {
-      return { ...ing, officialSource: false, officialSourceDetails: null };
+      return { ...orig, officialSource: false, officialSourceDetails: null };
+    }
+    // If the model named the code wrongly (e.g. "Sodium Citrate (E334)" when INS 334 is
+    // tartaric acid), show the substance the code actually stands for.
+    let ing = orig;
+    const code = rec.eNumber ? extractCodeNumbers(rec.eNumber)[0] : null;
+    const nameCodes = extractCodeNumbers(orig.name || "");
+    if (code && nameCodes.includes(code)) {
+      const bare = normalize(orig.name);
+      const named = [...rec._aliasSet].some((a) => a.length >= 4 && bare.includes(a));
+      if (!named) ing = { ...orig, name: `${rec.displayName} (INS ${code.toUpperCase()})`, aiName: orig.name };
     }
     // Open-data facts that personal profiles use (vegan/vegetarian/palm oil, class).
     const dataFacts = rec.diet || rec.classes
