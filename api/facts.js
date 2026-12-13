@@ -114,7 +114,8 @@ async function fetchFreshFacts(apiKey, date) {
       return await askModel(apiKey, date, model);
     } catch (err) {
       lastError = err;
-      if (!/does not exist|do not have access|not found|decommission|model_not_found|not available/i.test(err.message)) throw err;
+      // Move on when this model is unavailable or out of its daily allowance (each model has its own).
+      if (!/does not exist|do not have access|not found|decommission|model_not_found|not available|rate limit|tokens per|requests per|over capacity|429/i.test(err.message)) throw err;
     }
   }
   throw lastError;
@@ -156,7 +157,7 @@ async function askModel(apiKey, date, model) {
       }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.error) throw new Error(data.error?.message || `Groq status ${response.status}`);
+    if (!response.ok || data.error) throw new Error(`${data.error?.message || ""} (status ${response.status})`.trim());
     const message = data.choices?.[0]?.message || {};
     const parsed = parseJson(message.content);
     // Links the search really visited: from the tool record, else written in the reply.
@@ -187,7 +188,8 @@ module.exports = async function handler(req, res) {
       live = facts.length >= 3;
       if (!live) reason = `only ${facts.length} fact(s) passed the source checks`;
     } catch (err) {
-      reason = String(err.message || err).slice(0, 200);
+      // Keep the reason useful but free of account details.
+      reason = String(err.message || err).replace(/organization `[^`]*`/gi, "organization").replace(/org_[A-Za-z0-9]+/g, "org").slice(0, 200);
       console.warn("Facts fetch failed, using checked list:", reason);
     }
   }
