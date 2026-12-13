@@ -45,7 +45,7 @@ export function Jarvis() {
 }
 
 // ── Today's food facts ─────────────────────────────────────────────────────────
-const FACTS_KEY = "ii.facts.v1";
+const FACTS_KEY = "ii.facts.v2"; // bumped: drop facts saved before the quote check
 const STARTER_FACTS = [
   { text: "INS 330 is citric acid, the same acid found in lemons", source: "JECFA", url: null },
   { text: "Ingredients are listed heaviest first", source: "Label tip", url: null },
@@ -54,6 +54,7 @@ const STARTER_FACTS = [
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function FactsTicker() {
+  const [live, setLive] = useState(false);
   const [facts, setFacts] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(FACTS_KEY) || "null");
@@ -73,6 +74,7 @@ export function FactsTicker() {
       .then((d) => {
         if (!alive || !d?.facts?.length) return;
         setFacts(d.facts);
+        setLive(!!d.live);
         try { localStorage.setItem(FACTS_KEY, JSON.stringify({ date: istToday(), live: d.live, facts: d.facts })); } catch (_) { /* ignore */ }
       })
       .catch(() => {});
@@ -94,7 +96,7 @@ export function FactsTicker() {
     <section className="mq" aria-label="Today's food facts">
       <div className="mq-tag">
         <span className="eyebrow">Today's food facts</span>
-        <span className="hand" style={{ fontSize: 18, lineHeight: 1 }}>{dateLabel} · fresh daily</span>
+        <span className="hand" style={{ fontSize: 18, lineHeight: 1 }}>{dateLabel} · {live ? "fresh daily" : "checked facts"}</span>
       </div>
       <div className="mq-view">
         <div className="mq-track">{row(0)}{row(1)}</div>
