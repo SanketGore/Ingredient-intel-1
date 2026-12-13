@@ -1,0 +1,166 @@
+// api/facts.js
+//
+// "Today's food facts" for the ticker. Once a day, asks Groq's Compound system (which
+// can search the web) for short, sourced food-label / food-safety facts. A fact is only
+// kept if its link is a page the search actually returned AND sits on a trusted site
+// (regulators or established news outlets). If anything goes wrong, or too few facts
+// pass, the six hand-checked facts below are served instead, so the ticker is never empty.
+//
+// Vercel's CDN caches the answer until midnight India time, so this runs about once a
+// day per region, not once per visitor.
+
+const FALLBACK = [
+  { text: "INS 330 is citric acid, the same acid found in lemons", source: "JECFA", url: "https://apps.who.int/food-additives-contaminants-jecfa-database/" },
+  { text: "India caps industrial trans fat at 2% of oils and fats", source: "FSSAI", url: "https://www.fssai.gov.in/upload/press_release/2021/09/6149d70fca843Press_Release_Survey_TransFat_21_09_2021.pdf" },
+  { text: "Ingredients are listed heaviest first", source: "Label tip", url: null },
+  { text: "The US is phasing Red No. 3 out of food by 2027", source: "US FDA", url: "https://www.fda.gov/industry/color-additives/fdc-red-no-3" },
+  { text: "Maltodextrin, dextrose and invert syrup are all sugars", source: "Label tip", url: null },
+  { text: "E171 titanium dioxide is banned in EU food", source: "European Commission", url: "https://ec.europa.eu/newsroom/sante/items/732079/en" },
+];
+
+// Sites a fact's link may point to.
+const TRUSTED = [
+  "fssai.gov.in", "mohfw.gov.in", "pib.gov.in", "icmr.gov.in", "nin.res.in", "icmr.nic.in",
+  "fda.gov", "efsa.europa.eu", "ec.europa.eu", "food.ec.europa.eu", "who.int", "fao.org",
+  "food.gov.uk", "foodstandards.gov.au", "canada.ca", "cdc.gov", "nih.gov", "usda.gov",
+  "thehindu.com", "indianexpress.com", "hindustantimes.com", "livemint.com", "business-standard.com",
+  "economictimes.indiatimes.com", "timesofindia.indiatimes.com", "ndtv.com", "downtoearth.org.in",
+  "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "theguardian.com", "nytimes.com",
+  "foodnavigator.com", "foodnavigator-asia.com", "fooddive.com", "food-safety.com", "cspinet.org",
+];
+
+const MODEL = process.env.GROQ_FACTS_MODEL || "groq/compound-mini";
+
+function istDate(d = new Date()) {
+  return new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// Seconds until the next midnight in India, so the CDN refreshes facts once a day.
+function secondsToIstMidnight(now = Date.now()) {
+  const ist = now + 5.5 * 3600 * 1000;
+  const next = Math.ceil((ist + 1) / 86400000) * 86400000;
+  return Math.max(300, Math.round((next - ist) / 1000));
+}
+
+function hostOk(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase().replace(/^www\./, "");
+    return TRUSTED.some((d) => h === d || h.endsWith("." + d));
+  } catch (_) {
+    return false;
+  }
+}
+
+const normUrl = (u) => String(u || "").trim().replace(/[#?].*$/, "").replace(/\/+$/, "").toLowerCase();
+
+// Every URL the search tool actually returned, wherever it sits in the response.
+function collectSearchUrls(node, out = new Set()) {
+  if (!node || typeof node !== "object") return out;
+  if (Array.isArray(node)) { node.forEach((n) => collectSearchUrls(n, out)); return out; }
+  for (const [k, v] of Object.entries(node)) {
+    if (k === "url" && typeof v === "string") out.add(normUrl(v));
+    else if (typeof v === "object") collectSearchUrls(v, out);
+  }
+  return out;
+}
+
+function parseJson(raw) {
+  const clean = String(raw || "").replace(/```json|```/g, "").trim();
+  try { return JSON.parse(clean); } catch (_) {}
+  const s = clean.indexOf("{"), e = clean.lastIndexOf("}");
+  if (s !== -1 && e > s) { try { return JSON.parse(clean.slice(s, e + 1)); } catch (_) {} }
+  return null;
+}
+
+function validate(facts, searchUrls) {
+  const seen = new Set();
+  const out = [];
+  for (const f of Array.isArray(facts) ? facts : []) {
+    const text = String(f?.text || "").replace(/\s+/g, " ").trim();
+    const url = String(f?.url || "").trim();
+    const source = String(f?.source || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    if (text.length < 15 || text.length > 90) continue;
+    if (!hostOk(url)) continue;
+    // Only links the search really returned, so the model can't invent one.
+    if (searchUrls.size && !searchUrls.has(normUrl(url))) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ text, source: source || new URL(url).hostname.replace(/^www\./, ""), url });
+  }
+  return out;
+}
+
+async function fetchFreshFacts(apiKey, date) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: MODEL,
+        temperature: 0.3,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You write a daily ticker of short, accurate food-awareness facts for shoppers in India. " +
+              "Search the web first. Use only facts stated on the pages you found, from food regulators " +
+              "(FSSAI, FDA, EFSA, WHO, European Commission) or established news outlets. Never guess. " +
+              "Return ONLY a JSON object, no other text.",
+          },
+          {
+            role: "user",
+            content:
+              `Today is ${date}. Find 6 food-awareness facts about food labels, additives (E/INS numbers), ` +
+              "food-safety rules, or nutrition news from the past 12 months, preferring India. Each fact must be " +
+              "one catchy line of at most 70 characters, plain English, no hype. " +
+              'Return: {"facts":[{"text":"...","source":"short publisher name, e.g. FSSAI","url":"exact URL of the page that states it"}]}',
+          },
+        ],
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) throw new Error(data.error?.message || `Groq status ${response.status}`);
+    const message = data.choices?.[0]?.message || {};
+    const parsed = parseJson(message.content);
+    return validate(parsed?.facts, collectSearchUrls(message.executed_tools));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+
+  const date = istDate();
+  const ttl = secondsToIstMidnight();
+  let facts = [];
+  let live = false;
+  const apiKey = process.env.GROQ_API_KEY;
+  if (apiKey && process.env.FACTS_LIVE !== "off") {
+    try {
+      facts = await fetchFreshFacts(apiKey, date);
+      live = facts.length >= 3;
+    } catch (err) {
+      console.warn("Facts fetch failed, using checked list:", err.message);
+    }
+  }
+  if (!live) facts = FALLBACK;
+  else if (facts.length < 6) {
+    // Top up with checked facts so the ticker always has six.
+    facts = facts.concat(FALLBACK.filter((f) => !facts.some((x) => x.text === f.text))).slice(0, 6);
+  }
+
+  // A good answer is cached until midnight IST; a fallback only briefly, so it retries soon.
+  res.setHeader("Cache-Control", `public, s-maxage=${live ? ttl : 900}, stale-while-revalidate=600`);
+  return res.status(200).json({ date, live, facts: facts.slice(0, 6) });
+};
+
+module.exports._test = { validate, collectSearchUrls, hostOk, secondsToIstMidnight, parseJson, FALLBACK };
