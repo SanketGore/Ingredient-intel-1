@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MAX_COMPARE, summarize, pickWinner } from "./compare.js";
 
-const card = { background: "#fff", borderRadius: 18, padding: 16, boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid #e2e8f0", marginBottom: 12 };
+const card = { background: "#FBF8F1", borderRadius: 20, padding: 16, border: "2px solid #141414", marginBottom: 12 };
 const btn = { minHeight: 40, padding: "8px 14px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" };
 const scoreColor = (s) => (s >= 70 ? "#15803d" : s >= 40 ? "#b45309" : "#b91c1c");
 
@@ -24,14 +24,14 @@ export function AddToCompare({ inList, full, onAdd, onOpen, count }) {
         <label htmlFor="cmp-name" style={{ position: "absolute", left: -9999 }}>Product name</label>
         <input id="cmp-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Product name, e.g. Brand A syrup" maxLength={60}
           style={{ minHeight: 40, padding: "0 12px", borderRadius: 10, border: "1.5px solid #cbd5e1", fontSize: 13, fontFamily: "inherit", minWidth: 200 }} />
-        <button type="submit" style={{ ...btn, border: "none", background: "#1d4ed8", color: "#fff" }}>Add</button>
-        <button type="button" onClick={() => setNaming(false)} style={{ ...btn, border: "1.5px solid #e2e8f0", background: "#fff", color: "#475569" }}>Cancel</button>
+        <button type="submit" style={{ ...btn, border: "2px solid #141414", background: "#FFE800", color: "#141414" }}>Add</button>
+        <button type="button" onClick={() => setNaming(false)} style={{ ...btn, border: "2px solid #141414", background: "#F3EFE6", color: "#141414" }}>Cancel</button>
       </form>
     );
   }
   return (
     <button onClick={() => (full ? onOpen() : setNaming(true))} title={full ? `You can compare up to ${MAX_COMPARE} products` : ""}
-      style={{ ...btn, border: "1.5px solid #e2e8f0", background: "#fff", color: "#334155" }}>
+      style={{ ...btn, border: "2px solid #141414", background: "#F3EFE6", color: "#141414" }}>
       {full ? `Comparison full (${MAX_COMPARE}) · View` : "+ Add to compare"}
     </button>
   );
@@ -68,7 +68,7 @@ export function CompareView({ items, profile, onRemove, onClear, onClose, onDown
   return (
     <section aria-label="Product comparison" style={{ ...card, animation: "fadeUp 0.3s ease" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>Compare products</h2>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#141414" }}>Compare products</h2>
         <button onClick={onClose} aria-label="Close comparison" style={{ border: "none", background: "transparent", fontSize: 20, color: "#64748b", cursor: "pointer", minWidth: 44, minHeight: 44 }}>✕</button>
       </div>
 
@@ -98,7 +98,7 @@ export function CompareView({ items, profile, onRemove, onClear, onClose, onDown
                 <th scope="col" style={{ width: 110 }}><span style={{ position: "absolute", left: -9999 }}>Attribute</span></th>
                 {rows.map((r) => (
                   <th key={r.id} scope="col" style={{ textAlign: "left", padding: "8px", verticalAlign: "top", background: r.id === bestId ? "#f0fdf4" : "transparent", borderRadius: "10px 10px 0 0" }}>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>{r.id === bestId ? "★ " : ""}{r.name}</div>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: "#141414" }}>{r.id === bestId ? "★ " : ""}{r.name}</div>
                     <div style={{ fontSize: 11, color: "#64748b", textTransform: "capitalize", fontWeight: 500 }}>{r.productType}</div>
                     <button onClick={() => onRemove(r.id)} style={{ marginTop: 4, border: "none", background: "transparent", color: "#b91c1c", fontSize: 12, fontWeight: 600, cursor: "pointer", padding: "6px 0", fontFamily: "inherit" }}>Remove</button>
                   </th>
@@ -136,9 +136,9 @@ export function CompareView({ items, profile, onRemove, onClear, onClose, onDown
       {rows.length > 0 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
           {rows.length > 1 && (
-            <button onClick={() => onDownload(rows, winner)} style={{ ...btn, border: "1.5px solid #bfdbfe", background: "#eff6ff", color: "#1d4ed8" }}>Download comparison PDF</button>
+            <button onClick={() => onDownload(rows, winner)} style={{ ...btn, border: "2px solid #141414", background: "#FFE800", color: "#141414" }}>Download comparison PDF</button>
           )}
-          <button onClick={onClear} style={{ ...btn, border: "1.5px solid #e2e8f0", background: "#fff", color: "#475569" }}>Clear all</button>
+          <button onClick={onClear} style={{ ...btn, border: "2px solid #141414", background: "#F3EFE6", color: "#141414" }}>Clear all</button>
         </div>
       )}
     </section>

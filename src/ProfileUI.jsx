@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { PROFILE_GROUPS, optionLabel } from "./profile.js";
 
-const card = { background: "#fff", borderRadius: 18, padding: 18, boxShadow: "0 1px 4px rgba(0,0,0,0.07)", border: "1px solid #e2e8f0", marginBottom: 12 };
-const eyebrow = { fontSize: 10, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#64748b" };
+const card = { background: "#FBF8F1", borderRadius: 20, padding: 18, border: "2px solid #141414", marginBottom: 12 };
+const eyebrow = { fontSize: 10, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#4A4A4A" };
 
 export function ProfileEditor({ profile, onSave, onClose }) {
   const [selected, setSelected] = useState(new Set(profile.selected || []));
@@ -15,7 +15,7 @@ export function ProfileEditor({ profile, onSave, onClose }) {
   return (
     <section aria-label="My profile" style={{ ...card, animation: "fadeUp 0.3s ease" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>My profile</h2>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#141414" }}>My profile</h2>
         <button onClick={onClose} aria-label="Close profile" style={{ border: "none", background: "transparent", fontSize: 20, color: "#64748b", cursor: "pointer", minWidth: 44, minHeight: 44 }}>✕</button>
       </div>
       <p style={{ margin: "0 0 14px", fontSize: 12, color: "#64748b", lineHeight: 1.5 }}>
@@ -30,7 +30,7 @@ export function ProfileEditor({ profile, onSave, onClose }) {
               return (
                 <button key={o.id} type="button" aria-pressed={on} onClick={() => toggle(o.id)}
                   style={{ minHeight: 40, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
-                    border: on ? "1.5px solid #1d4ed8" : "1.5px solid #e2e8f0", background: on ? "#eff6ff" : "#f8fafc", color: on ? "#1d4ed8" : "#475569" }}>
+                    border: "1.5px solid #141414", background: on ? "#FFE800" : "#F3EFE6", color: "#141414" }}>
                   {on ? "✓ " : ""}{o.label}
                 </button>
               );
@@ -40,12 +40,12 @@ export function ProfileEditor({ profile, onSave, onClose }) {
       ))}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button onClick={() => onSave({ selected: [...selected] })}
-          style={{ flex: 1, minHeight: 46, borderRadius: 11, border: "none", background: "#1d4ed8", color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+          style={{ flex: 1, minHeight: 46, borderRadius: 11, border: "2px solid #141414", background: "#FFE800", color: "#141414", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
           Save profile
         </button>
         {selected.size > 0 && (
           <button onClick={() => setSelected(new Set())}
-            style={{ minHeight: 46, padding: "0 16px", borderRadius: 11, border: "1.5px solid #e2e8f0", background: "#fff", color: "#475569", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ minHeight: 46, padding: "0 16px", borderRadius: 11, border: "2px solid #141414", background: "#F3EFE6", color: "#141414", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
             Clear all
           </button>
         )}
@@ -59,7 +59,7 @@ export function ProfileMatch({ evaluation, onEdit }) {
     return (
       <div style={{ ...card, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontSize: 13, color: "#475569", flex: 1, minWidth: 200 }}>Set up your profile to see if this product suits your diet, allergies and preferences.</span>
-        <button onClick={onEdit} style={{ minHeight: 40, padding: "8px 14px", borderRadius: 10, border: "1.5px solid #bfdbfe", background: "#eff6ff", color: "#1d4ed8", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Set up profile</button>
+        <button onClick={onEdit} style={{ minHeight: 40, padding: "8px 14px", borderRadius: 10, border: "2px solid #141414", background: "#FFE800", color: "#141414", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Set up profile</button>
       </div>
     );
   }
